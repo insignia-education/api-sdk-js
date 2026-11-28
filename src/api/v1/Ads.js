@@ -1,16 +1,17 @@
 /**
  * Reusable advertisements shown in the course player after a lesson.
  *
- * An ad: { id, title, description, max_views (null = unlimited), views_count, priority,
+ * An ad: { id, title, description, max_views (null = unlimited), views_count, skips_count, clicks_count, priority,
  *          links: { [iso]: url },
  *          dates: [{ starts_at: 'YYYY-MM-DD'|null, ends_at: 'YYYY-MM-DD'|null }],
  *          media: [{ percentage, files: { [iso]: { type: 'video'|'image', url } } }] }
  * Media percentages must add up to 100. An ad is shown when it has views left, an active date,
  * and at least one media file + a link for the student's language.
  *
- * Assigning an ad: courses take `ad_id` (null = none); levels and lessons take
- * `ad_mode` ('inherit' | 'none' | 'ad') + `ad_id` — see Courses.js.
- * Serving one to a student: `courses.levels(c).lessons(l).serveAd(lessonId, language)`.
+ * Assigning ads: courses take `ad_ids` (ordered list, [] = none); levels and lessons take
+ * `ad_mode` ('inherit' | 'none' | 'ad') + `ad_ids` — see Courses.js.
+ * Serving one to a student: `courses.levels(c).lessons(l).serveAd(lessonId, language)`;
+ * reporting a skip or "learn more" click: `...lessons(l).trackAd(lessonId, adId, 'skip'|'click')`.
  */
 export default class Ads {
     #client;
