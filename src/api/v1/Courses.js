@@ -141,8 +141,10 @@ export default class Courses {
                     create: (data)      => client.put(lBase, data),
                     edit:   (id, data)  => client.patch(`${lBase}/${id}`, data),
                     delete: (id)        => client.del(`${lBase}/${id}`),
-                    /** Player: the ad to show after this lesson in `language` ('es'|'en'|'pt') — `{ ad: null | { id, title, link, media: { type, url } } }`. Counts as one view. */
+                    /** Player: the ad to show after this lesson in `language` (an iso from `languages.get()`) — `{ ad: null | { id, title, link, media: { type, url } } }`. Counts as one view. */
                     serveAd: (lessonId, language) => client.post(`${lBase}/${lessonId}/ad`, { language }),
+                    /** Player: counts what the student did with a served ad — `event` is 'skip' or 'click' ("learn more"). */
+                    trackAd: (lessonId, adId, event) => client.post(`${lBase}/${lessonId}/ad/${adId}/${event}`),
                     materials: (lessonId) => {
                         const mBase = `${lBase}/${lessonId}/materials`;
                         return {

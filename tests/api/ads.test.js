@@ -36,4 +36,10 @@ describe('Ads', () => {
         await expect(new Courses(client).levels(7).lessons(2).serveAd(9, 'pt')).resolves.toEqual({ ad: null });
         expect(client.post).toHaveBeenCalledWith('/courses/7/levels/2/lessons/9/ad', { language: 'pt' });
     });
+
+    test.each(['skip', 'click'])('lesson trackAd posts a %s', async (event) => {
+        const client = { post: jest.fn().mockResolvedValue(true) };
+        await new Courses(client).levels(7).lessons(2).trackAd(9, 4, event);
+        expect(client.post).toHaveBeenCalledWith(`/courses/7/levels/2/lessons/9/ad/4/${event}`);
+    });
 });
