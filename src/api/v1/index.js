@@ -36,6 +36,7 @@ import Organizations from './Organizations.js';
 import PaymentMethods from './PaymentMethods.js';
 import Payments from './Payments.js';
 import Quizzes from './Quizzes.js';
+import Reviews from './Reviews.js';
 import Sales from './Sales.js';
 import Search from './Search.js';
 import ShortLinks from './ShortLinks.js';
@@ -102,6 +103,7 @@ export default class InsigniaApiV1 extends InsigniaApi {
         this.payments             = new Payments(this);
         this.games                = new Games(this);
         this.quizzes              = new Quizzes(this);
+        this.reviews              = new Reviews(this);
         this.sales                = new Sales(this);
         this.search               = new Search(this);
         this.shortLinks           = new ShortLinks(this);

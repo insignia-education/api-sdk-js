@@ -332,6 +332,9 @@ await v1.shortLinks.delete(1);
 
 // Statistics (public, no auth)
 await v1.statistics.getPublic(); // { students, active_students, completed_courses }
+
+// Google Maps reviews (public, no auth)
+await v1.reviews.getGoogle(); // { rating, total, url, reviews }
 ```
 
 ### Surveys
