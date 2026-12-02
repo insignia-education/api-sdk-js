@@ -6,6 +6,8 @@ export default class Courses {
     }
 
     getByCod(cod) { return this.#client.get(`/courses/cod/${cod}`); }
+    /** Public: the course outline — enabled levels in order, each with its enabled lessons' { id, title, order, duration }. Nothing playable. */
+    syllabus(id) { return this.#client.get(`/courses/${id}/syllabus`); }
 
     get(id = null, { page = 1, perPage = 15 } = {}) {
         if (id) return this.#client.get(`/courses/${id}`);
