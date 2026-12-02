@@ -10,6 +10,10 @@ export default class Coupons {
         if (id) return this.#client.get(`/coupons/${id}`);
         return this.#client.get('/coupons', { search, page, per_page: perPage });
     }
+    /**
+     * data: { cod, percentage?, max_percentage?, amount?, max_amount?, use_limit?, expires_at?, course_ids?, session_type_ids?, quiz_ids?,
+     *         course_match?: 'any' | 'all' } — 'all' makes it a bundle: it only applies when the cart holds every one of course_ids.
+     */
     create(data)    { return this.#client.put('/coupons', data); }
     edit(id, data)  { return this.#client.patch(`/coupons/${id}`, data); }
     delete(id)      { return this.#client.del(`/coupons/${id}`); }
