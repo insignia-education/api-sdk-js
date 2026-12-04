@@ -266,7 +266,7 @@ export default class Admin {
         });
     }
 
-    /** Direct link to a repo's CI-generated test-coverage HTML report ('api' | 'front' | 'api-sdk-js') — open with <a href>/<iframe src>, cookie-authenticated, not fetch. */
+    /** Direct link to a repo's CI-generated test-coverage HTML report ('api.insigniaeducation.com' | 'dashboard.insigniaeducation.com' | 'insigniaeducation.com' | 'api-sdk-js' | 'mcp.insigniaeducation.com') — open with <a href>/<iframe src>, cookie-authenticated, not fetch. */
     coverageUrl(repo) {
         return `${this.#client.baseUrl}/admin/coverage/${repo}/`;
     }
