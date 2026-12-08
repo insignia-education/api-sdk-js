@@ -30,6 +30,8 @@ export default class Courses {
         const qs = enabledOnly ? '&enabled_only=1' : '';
         return this.#client.get(`/courses?per_page=0${qs}`);
     }
+    /** Public: all course categories as [{ id, cod, title }] — what the course editor's category select (`category_id`) and the public /courses filter use. */
+    categories() { return this.#client.get('/course-categories'); }
     create(data)    { return this.#client.put('/courses', data); }
     edit(id, data)  { return this.#client.patch(`/courses/${id}`, data); }
     delete(id)      { return this.#client.del(`/courses/${id}`); }
