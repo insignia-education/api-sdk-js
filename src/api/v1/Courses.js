@@ -32,6 +32,12 @@ export default class Courses {
     }
     /** Public: all course categories as [{ id, cod, title }] — what the course editor's category select (`category_id`) and the public /courses filter use. */
     categories() { return this.#client.get('/course-categories'); }
+    /** Admin: creates a category. `data` = { cod (kebab-case, unique), title }. */
+    createCategory(data) { return this.#client.put('/course-categories', data); }
+    /** Admin: edits a category. `data` = { cod?, title? }. */
+    editCategory(id, data) { return this.#client.patch(`/course-categories/${id}`, data); }
+    /** Admin: deletes a category; rejected (422) while courses still use it. */
+    deleteCategory(id) { return this.#client.del(`/course-categories/${id}`); }
     create(data)    { return this.#client.put('/courses', data); }
     edit(id, data)  { return this.#client.patch(`/courses/${id}`, data); }
     delete(id)      { return this.#client.del(`/courses/${id}`); }
