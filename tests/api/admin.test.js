@@ -109,6 +109,47 @@ describe('Admin student demographics statistics', () => {
     });
 });
 
+describe('Admin sales report', () => {
+    test('reportsSales passes the filters, status and pagination', async () => {
+        const client = { get: jest.fn().mockResolvedValue({ data: [] }) };
+
+        await new Admin(client).reportsSales({
+            fromDate: '2026-10-01', toDate: '2026-10-07', courseId: 1, sellerId: 2, paymentMethodId: 3, currencyId: 4,
+            status: 'pending', page: 2, perPage: 10,
+        });
+
+        expect(client.get).toHaveBeenCalledWith('/admin/reports/sales', {
+            from_date: '2026-10-01', to_date: '2026-10-07',
+            course_id: 1, seller_id: 2, payment_method_id: 3, currency_id: 4,
+            status: 'pending',
+            page: 2, per_page: 10,
+        });
+    });
+
+    test('reportsSales leaves status out when not given, so the API defaults to approved', async () => {
+        const client = { get: jest.fn().mockResolvedValue({ data: [] }) };
+
+        await new Admin(client).reportsSales();
+
+        expect(client.get.mock.calls[0][1].status).toBeUndefined();
+    });
+
+    test('reportsSalesExportUrl carries the status into the download link', () => {
+        const url = new Admin({ baseUrl: 'https://api.test/api/v1' })
+            .reportsSalesExportUrl({ fromDate: '2026-10-01', toDate: '2026-10-07', status: 'rejected', format: 'xlsx' });
+
+        expect(url).toContain('/admin/reports/sales/export');
+        expect(url).toContain('status=rejected');
+        expect(url).toContain('format=xlsx');
+    });
+
+    test('reportsSalesExportUrl leaves status out when not given', () => {
+        const url = new Admin({ baseUrl: 'https://api.test/api/v1' }).reportsSalesExportUrl({ fromDate: '2026-10-01' });
+
+        expect(url).not.toContain('status=');
+    });
+});
+
 describe('Admin sales-by-seller report', () => {
     test('reportsSalesBySeller passes date range and pagination', async () => {
         const client = { get: jest.fn().mockResolvedValue({ data: [] }) };
