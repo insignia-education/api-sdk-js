@@ -162,11 +162,12 @@ export default class Admin {
         return Admin.#buildUrl(this.#client.baseUrl, '/admin/statistics/binance-transactions/export', { format });
     }
 
-    /** Paginated sales-report rows for a date range, with optional course/seller/payment-method/currency filters. */
-    reportsSales({ fromDate, toDate, courseId, sellerId, paymentMethodId, currencyId, page, perPage } = {}) {
+    /** Paginated sales-report rows for a date range, with optional course/seller/payment-method/currency filters. `status` is 'approved' (the API's default), 'pending' or 'rejected'. */
+    reportsSales({ fromDate, toDate, courseId, sellerId, paymentMethodId, currencyId, status, page, perPage } = {}) {
         return this.#client.get('/admin/reports/sales', {
             from_date: fromDate, to_date: toDate,
             course_id: courseId, seller_id: sellerId, payment_method_id: paymentMethodId, currency_id: currencyId,
+            status,
             page, per_page: perPage,
         });
     }
@@ -175,10 +176,11 @@ export default class Admin {
     reportsSalesSellers() { return this.#client.get('/admin/reports/sales/sellers'); }
 
     /** Direct download link for the sales report (format: 'csv' | 'xlsx') — open with <a href>, not fetch (cookie-authenticated, same convention as Users.js's invoiceUrl). */
-    reportsSalesExportUrl({ fromDate, toDate, courseId, sellerId, paymentMethodId, currencyId, format = 'csv' } = {}) {
+    reportsSalesExportUrl({ fromDate, toDate, courseId, sellerId, paymentMethodId, currencyId, status, format = 'csv' } = {}) {
         return Admin.#buildUrl(this.#client.baseUrl, '/admin/reports/sales/export', {
             from_date: fromDate, to_date: toDate,
             course_id: courseId, seller_id: sellerId, payment_method_id: paymentMethodId, currency_id: currencyId,
+            status,
             format,
         });
     }
