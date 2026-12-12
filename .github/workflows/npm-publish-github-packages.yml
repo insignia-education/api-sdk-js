@@ -120,7 +120,7 @@ jobs:
   # waits until npm serves the new version and then starts that workflow on master.
   #
   # Starting another repo's workflow needs a token with Actions read & write on that repo, which
-  # GITHUB_TOKEN never has, so this uses the org-wide PAT saved as the DEPENDENTS_TOKEN secret.
+  # GITHUB_TOKEN never has, so this uses the org-wide PAT saved as the SYNC_PAT secret (the same one the dashboard uses to keep beta in sync).
   # A failure here never affects the publish, which has already happened.
   deploy-dependents:
     needs: publish
@@ -154,12 +154,12 @@ jobs:
           exit 1
       - name: Start ${{ matrix.repo }}'s Build and Deploy on master
         env:
-          GH_TOKEN: ${{ secrets.DEPENDENTS_TOKEN }}
+          GH_TOKEN: ${{ secrets.SYNC_PAT }}
           REPO: ${{ github.repository_owner }}/${{ matrix.repo }}
           VERSION: ${{ needs.publish.outputs.version }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error title=DEPENDENTS_TOKEN missing::Add the org PAT as the DEPENDENTS_TOKEN secret (Actions read & write on $REPO) so each publish deploys it."
+            echo "::error title=SYNC_PAT missing::Make the org PAT available to this repo as SYNC_PAT (Actions read & write on $REPO) so each publish deploys it."
             exit 1
           fi
           gh api -X POST "repos/$REPO/actions/workflows/deploy.yml/dispatches" \

@@ -166,7 +166,7 @@ Consumers (`front`, `api`, `api-mcp`) must install this package the normal npm w
   past the published one (merged back to master through a bot PR, since master only takes PRs)
   if the current one's already published — so a forgotten bump costs nothing rather than blocking. After
   each publish, its `deploy-dependents` job starts the "Build and Deploy" workflow on master in the
-  dashboard and website repos (using the org PAT in the `DEPENDENTS_TOKEN` secret); each app's own
+  dashboard and website repos (using the org PAT in the `SYNC_PAT` secret); each app's own
   bump-sdk job then pins the exact new version, runs its tests, merges and deploys. Any other
   consumer still needs the exact new version (no `^`/`~`) pinned in its `package.json` by hand.
 - Never publish on your own initiative — pushing the version-bump commit to master is what
