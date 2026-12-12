@@ -43,6 +43,8 @@ jobs:
     if: github.event_name == 'push'
     needs: coverage-gate
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.published.outputs.version }}
     steps:
       - uses: actions/checkout@v6
 
@@ -107,6 +109,62 @@ jobs:
             fi
           fi
       - run: npm publish  # Or: npm stage publish
+      - name: Record the published version
+        id: published
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+  # After a publish, have every app that depends on the SDK pick up the new version and deploy,
+  # the way the Carissa SDK repo's bump-dependents job does. Each app's own "Build and Deploy"
+  # workflow already knows how to do that on master: its bump-sdk job opens a bump PR, runs the
+  # app's tests, squash-merges it and the same run deploys the bumped commit. So this job only
+  # waits until npm serves the new version and then starts that workflow on master.
+  #
+  # Starting another repo's workflow needs a token with Actions read & write on that repo, which
+  # GITHUB_TOKEN never has, so this uses the org-wide PAT saved as the SYNC_PAT secret (the same one the dashboard uses to keep beta in sync).
+  # A failure here never affects the publish, which has already happened.
+  deploy-dependents:
+    needs: publish
+    if: github.event_name == 'push' && needs.publish.outputs.version != ''
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        repo:
+          - dashboard.insigniaeducation.com
+          - insigniaeducation.com
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          package-manager-cache: false
+      - name: Wait until npm serves the new version
+        env:
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: |
+          PACKAGE="@insignia-education/api-sdk-js"
+          for attempt in $(seq 1 30); do
+            LATEST=$(npm view "$PACKAGE" version --prefer-online 2>/dev/null || echo "")
+            if [ "$LATEST" = "$VERSION" ]; then
+              echo "npm serves $PACKAGE@$VERSION as latest."
+              exit 0
+            fi
+            echo "npm still reports '${LATEST}' as latest, waiting for $VERSION ($attempt/30)."
+            sleep 10
+          done
+          echo "::error title=SDK not visible on npm::$PACKAGE@$VERSION was not served as latest after 5 minutes, so ${{ matrix.repo }} was not deployed."
+          exit 1
+      - name: Start ${{ matrix.repo }}'s Build and Deploy on master
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_PAT }}
+          REPO: ${{ github.repository_owner }}/${{ matrix.repo }}
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error title=SYNC_PAT missing::Make the org PAT available to this repo as SYNC_PAT (Actions read & write on $REPO) so each publish deploys it."
+            exit 1
+          fi
+          gh api -X POST "repos/$REPO/actions/workflows/deploy.yml/dispatches" \
+            -f ref=master -f "inputs[environment]=master"
+          echo "Started $REPO's Build and Deploy on master to pick up api-sdk-js $VERSION."
 
   # The fast gate on every push: jest --changedSince walks the module graph from
   # the files this push touched and runs only the tests reaching them. 'unit'
