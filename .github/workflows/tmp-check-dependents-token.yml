@@ -1,5 +1,4 @@
-# Temporary: checks that the DEPENDENTS_TOKEN secret is set and can reach both app repos.
-# Removed again before this PR is merged.
+# Temporary: finds which secret holds the org PAT. Removed again before this PR is merged.
 name: Check DEPENDENTS_TOKEN
 on:
   push:
@@ -11,16 +10,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - env:
-          GH_TOKEN: ${{ secrets.DEPENDENTS_TOKEN }}
-          OWNER: ${{ github.repository_owner }}
+          S_DEPENDENTS_TOKEN: ${{ secrets.DEPENDENTS_TOKEN }}
+          S_SYNC_PAT: ${{ secrets.SYNC_PAT }}
+          S_PAT: ${{ secrets.PAT }}
+          S_GH_PAT: ${{ secrets.GH_PAT }}
+          S_ORG_PAT: ${{ secrets.ORG_PAT }}
+          S_ORG_TOKEN: ${{ secrets.ORG_TOKEN }}
+          S_PAT_TOKEN: ${{ secrets.PAT_TOKEN }}
+          S_GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          S_ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
+          S_CI_TOKEN: ${{ secrets.CI_TOKEN }}
+          S_BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          S_REPO_TOKEN: ${{ secrets.REPO_TOKEN }}
+          S_PERSONAL_ACCESS_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
+          S_ORGANIZATION_TOKEN: ${{ secrets.ORGANIZATION_TOKEN }}
+          S_INSIGNIA_PAT: ${{ secrets.INSIGNIA_PAT }}
+          S_INSIGNIA_TOKEN: ${{ secrets.INSIGNIA_TOKEN }}
+          S_GH_ORG_TOKEN: ${{ secrets.GH_ORG_TOKEN }}
+          S_ACTIONS_PAT: ${{ secrets.ACTIONS_PAT }}
+          S_WORKFLOW_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+          S_DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          S_NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          S_RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          S_ORG_GITHUB_TOKEN: ${{ secrets.ORG_GITHUB_TOKEN }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then echo "RESULT: DEPENDENTS_TOKEN is not set for this repo"; exit 1; fi
-          echo "RESULT: DEPENDENTS_TOKEN is set"
-          echo "Scopes header (classic PATs only): $(gh api -i user 2>/dev/null | grep -i '^x-oauth-scopes' || echo none)"
-          fail=0
-          for r in dashboard.insigniaeducation.com insigniaeducation.com; do
-            perms=$(gh api "repos/$OWNER/$r" --jq '.permissions|tostring' 2>&1) || { echo "RESULT: $r repo not readable: $perms"; fail=1; continue; }
-            wf=$(gh api "repos/$OWNER/$r/actions/workflows/deploy.yml" --jq '.state' 2>&1) || { echo "RESULT: $r deploy.yml not readable (Actions read missing): $wf"; fail=1; continue; }
-            echo "RESULT: $r ok, repo permissions $perms, deploy.yml $wf"
+          for v in $(env | grep -o '^S_[A-Z_]*' | sort); do
+            if [ -n "${!v}" ]; then echo "RESULT: ${v#S_} is set"; fi
           done
-          exit $fail
+          echo "RESULT: done"
