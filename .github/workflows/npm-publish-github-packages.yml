@@ -8,7 +8,8 @@ on:
 
 permissions:
   id-token: write  # Required for OIDC
-  contents: write  # Required for the auto-bump-and-push step below
+  contents: write  # Required for the auto-bump step below (pushes its branch)
+  pull-requests: write  # Required for the auto-bump step below (opens and merges its PR)
 
 jobs:
   # Mandatory gate on push: the 'unit' project's suite with coverage (unlike
@@ -58,26 +59,52 @@ jobs:
       # Self-healing safety net: there's no local pre-commit hook enforcing the version bump
       # (removed — it required network access for its integration-test run and blocked commits
       # in sandboxed/offline environments). Rather than let `npm publish` fail loudly here every
-      # time someone forgets to bump, auto-bump the patch version and push that commit back to
-      # master before publishing — so a forgotten bump costs nothing.
+      # time someone forgets to bump, auto-bump the patch version past the one on npm, put that
+      # commit on master and publish it — so a forgotten bump costs nothing.
+      #
+      # The org's master ruleset only takes changes through a pull request, so the commit can't be
+      # pushed to master directly (that push was rejected on Dec 4 and Dec 10 and failed the publish).
+      # It goes through a PR that is squash-merged at once (master needs no checks or approvals). A
+      # merge made with GITHUB_TOKEN triggers no workflow, so this doesn't publish twice. If the PR
+      # can't be merged, the version is still published and the PR is left open with a warning; the
+      # next run bumps past whatever npm has, so package.json lagging behind never republishes.
       - name: Auto-bump patch version if this one's already published
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           PACKAGE=$(node -p "require('./package.json').name")
           CURRENT=$(node -p "require('./package.json').version")
           PUBLISHED=$(npm view "$PACKAGE" version 2>/dev/null || echo "")
-          if [ "$CURRENT" = "$PUBLISHED" ]; then
-            NEW=$(node -p "const v = require('./package.json').version.split('.'); v[2] = Number(v[2]) + 1; v.join('.')")
-            node -e "
-              const fs = require('fs');
-              const p = require('./package.json');
-              p.version = '$NEW';
-              fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
-            "
-            echo "package.json@${CURRENT} is already published — auto-bumped to ${NEW}."
+          # Bump when package.json's version is the published one or older than it.
+          NEEDS_BUMP=$(node -e "
+            const [c, p] = [process.argv[1], process.argv[2]].map(v => v.split('.').map(Number));
+            const older = p.length === 3 && (c[0] - p[0] || c[1] - p[1] || c[2] - p[2]) <= 0;
+            console.log(older ? 'yes' : 'no');
+          " "$CURRENT" "${PUBLISHED:-0.0.0}")
+          if [ -n "$PUBLISHED" ] && [ "$NEEDS_BUMP" = "yes" ]; then
+            NEW=$(node -p "const v = '$PUBLISHED'.split('.'); v[2] = Number(v[2]) + 1; v.join('.')")
+            npm version "$NEW" --no-git-tag-version
+            echo "package.json@${CURRENT} is not newer than the published ${PUBLISHED} — auto-bumped to ${NEW}."
+            BRANCH="chore/auto-bump-version-$NEW"
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
+            git checkout -B "$BRANCH"
             git commit -am "auto-bump version to ${NEW} [skip ci]"
-            git push
+            git push --force -u origin "$BRANCH"
+            gh pr create --base master --head "$BRANCH" \
+              --title "Auto-bump version to $NEW" \
+              --body "Automated — \`$CURRENT\` was already published, so the publish workflow bumped to \`$NEW\` and published it. Squash-merged automatically."
+            merged=""
+            for attempt in $(seq 1 12); do
+              sleep 5
+              if gh pr merge "$BRANCH" --squash --delete-branch; then
+                merged=yes
+                break
+              fi
+            done
+            if [ -z "$merged" ]; then
+              echo "::warning title=Version bump not merged::$BRANCH could not be merged automatically, so it is left open for a human. ${NEW} is still published."
+            fi
           fi
       - run: npm publish  # Or: npm stage publish
 
