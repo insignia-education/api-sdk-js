@@ -163,8 +163,8 @@ Consumers (`front`, `api`, `api-mcp`) must install this package the normal npm w
 - Instead: bump this package's version (`npm version patch|minor`) and commit it. Enforcement of
   this moved from a local pre-commit hook to CI: `.github/workflows/npm-publish-github-packages.yml`
   publishes automatically on push to master, and its `publish` job auto-bumps the patch version
-  and pushes that commit back if the current one's already published — so a forgotten bump costs
-  nothing rather than blocking. CI does **not** touch any consumer repo, so pin the exact new
+  past the published one (merged back to master through a bot PR, since master only takes PRs)
+  if the current one's already published — so a forgotten bump costs nothing rather than blocking. CI does **not** touch any consumer repo, so pin the exact new
   version (no `^`/`~`) in the consumer's `package.json` and run `npm install` there yourself.
 - Never publish on your own initiative — pushing the version-bump commit to master is what
   triggers it; don't run `npm publish` by hand.
