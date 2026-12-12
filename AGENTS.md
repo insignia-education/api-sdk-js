@@ -164,8 +164,11 @@ Consumers (`front`, `api`, `api-mcp`) must install this package the normal npm w
   this moved from a local pre-commit hook to CI: `.github/workflows/npm-publish-github-packages.yml`
   publishes automatically on push to master, and its `publish` job auto-bumps the patch version
   past the published one (merged back to master through a bot PR, since master only takes PRs)
-  if the current one's already published — so a forgotten bump costs nothing rather than blocking. CI does **not** touch any consumer repo, so pin the exact new
-  version (no `^`/`~`) in the consumer's `package.json` and run `npm install` there yourself.
+  if the current one's already published — so a forgotten bump costs nothing rather than blocking. After
+  each publish, its `deploy-dependents` job starts the "Build and Deploy" workflow on master in the
+  dashboard and website repos (using the org PAT in the `DEPENDENTS_TOKEN` secret); each app's own
+  bump-sdk job then pins the exact new version, runs its tests, merges and deploys. Any other
+  consumer still needs the exact new version (no `^`/`~`) pinned in its `package.json` by hand.
 - Never publish on your own initiative — pushing the version-bump commit to master is what
   triggers it; don't run `npm publish` by hand.
 
