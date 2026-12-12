@@ -1,0 +1,26 @@
+# Temporary: checks that the DEPENDENTS_TOKEN secret is set and can reach both app repos.
+# Removed again before this PR is merged.
+name: Check DEPENDENTS_TOKEN
+on:
+  push:
+    branches: [task/bump-dependents-after-publish]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.DEPENDENTS_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "RESULT: DEPENDENTS_TOKEN is not set for this repo"; exit 1; fi
+          echo "RESULT: DEPENDENTS_TOKEN is set"
+          echo "Scopes header (classic PATs only): $(gh api -i user 2>/dev/null | grep -i '^x-oauth-scopes' || echo none)"
+          fail=0
+          for r in dashboard.insigniaeducation.com insigniaeducation.com; do
+            perms=$(gh api "repos/$OWNER/$r" --jq '.permissions|tostring' 2>&1) || { echo "RESULT: $r repo not readable: $perms"; fail=1; continue; }
+            wf=$(gh api "repos/$OWNER/$r/actions/workflows/deploy.yml" --jq '.state' 2>&1) || { echo "RESULT: $r deploy.yml not readable (Actions read missing): $wf"; fail=1; continue; }
+            echo "RESULT: $r ok, repo permissions $perms, deploy.yml $wf"
+          done
+          exit $fail
