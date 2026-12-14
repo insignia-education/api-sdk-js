@@ -39,6 +39,31 @@ describe('api/v1/vacation', () => {
         expect(state).toMatchObject({ starts_at: '2027-02-01', ends_at: '2027-02-01' });
     });
 
+    test('set | admin turns the Telegram lock on and off, and left out it keeps its value', async () => {
+        await loginAdmin();
+        const dates = { startsAt: '2027-03-01', endsAt: '2027-03-02' };
+        let state = await api.vacation.set({ ...dates, lockTelegram: true, telegramExcludeChatIds: [-1001] });
+        expect(state).toMatchObject({ lock_telegram: true, telegram_exclude_chat_ids: ['-1001'] });
+
+        state = await api.vacation.set(dates);
+        expect(state).toMatchObject({ lock_telegram: true, telegram_exclude_chat_ids: ['-1001'] });
+
+        state = await api.vacation.set({ ...dates, lockTelegram: false, telegramExcludeChatIds: null });
+        expect(state).toMatchObject({ lock_telegram: false, telegram_exclude_chat_ids: [] });
+        expect(Array.isArray(state.telegram_locked_chat_ids)).toBe(true);
+    });
+
+    test.each([
+        ['a non-boolean lock', { lockTelegram: 'yes' }, 'lock_telegram'],
+        ['a positive group id', { telegramExcludeChatIds: [1001] }, 'telegram_exclude_chat_ids.0'],
+    ])('set | %s is rejected', async (_label, options, field) => {
+        await loginAdmin();
+        await expect(api.vacation.set({ startsAt: '2027-03-01', endsAt: '2027-03-02', ...options })).rejects.toMatchObject({
+            status: 422,
+            data: { errors: { [field]: expect.any(Array) } },
+        });
+    });
+
     test('clear | turns vacation mode off', async () => {
         await loginAdmin();
         const state = await api.vacation.clear();
