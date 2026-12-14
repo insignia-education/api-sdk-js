@@ -51,6 +51,7 @@ import UserSessionTypes from './UserSessionTypes.js';
 import UserTypes from './UserTypes.js';
 import Users from './Users.js';
 import Utm from './Utm.js';
+import Vacation from './Vacation.js';
 import Webauthn from './Webauthn.js';
 import Zoom from './Zoom.js';
 
@@ -118,6 +119,7 @@ export default class InsigniaApiV1 extends InsigniaApi {
         this.userTypes            = new UserTypes(this);
         this.users                = new Users(this);
         this.utm                  = new Utm(this);
+        this.vacation             = new Vacation(this);
         this.webauthn             = new Webauthn(this);
         this.zoom                 = new Zoom(this);
     }
