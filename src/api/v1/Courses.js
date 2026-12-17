@@ -74,7 +74,7 @@ export default class Courses {
             delete: (id)        => this.#client.del(`${base}/${id}`),
             /** Read-only plan of the dates of every course that follows this one (courses.prerequisite chain): [{course_id, course_title, previous_course_id, starts_at, ends_at, existing_child_id}]. Each course lasts as long as the first date and starts the Monday after a week off. Nothing is saved. `parentId` marks courses that already have a child under that date. */
             childrenPreview: ({ starts_at, ends_at, parent_id = null }) => this.#client.post(`${base}/children-preview`, { starts_at, ends_at, parent_id }),
-            /** Creates the reviewed follow-up dates ([{course_id, starts_at, ends_at}]) under an already-saved date; courses that already have a child of it are skipped. */
+            /** Creates the reviewed follow-up dates ([{course_id, starts_at, ends_at, teacher_id?, config_set_id?, min_students?, max_students?}]) under an already-saved date; a setting a row leaves out is copied from that date (null clears it). Courses that already have a child of it are skipped. */
             createChildren: (id, children) => this.#client.post(`${base}/${id}/children`, { children }),
             /** Soft-deleted dates for this course, most recently deleted first — the "Deleted" tab, for undoing a mistaken delete(). */
             trashed: () => this.#client.get(`${base}/trashed`),
