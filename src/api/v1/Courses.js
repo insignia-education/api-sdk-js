@@ -6,6 +6,16 @@ export default class Courses {
     }
 
     getByCod(cod) { return this.#client.get(`/courses/cod/${cod}`); }
+    /**
+     * Teachers, sellers and staff: the weekly board of running courses for the week holding `week` (Y-m-d, any day;
+     * this week when omitted): { week_start, week_end, vacation: {starts_at, ends_at}|null, is_vacation_week,
+     * dates: [{ id, course_id, course: {id, title, cod}, teacher: {id, name}|null, starts_at, ends_at, max_students,
+     * user_courses_count, week_number }] }. week_number is the week of that course (1 = the week it started);
+     * weeks the school vacation covers are not counted.
+     */
+    weeklyBoard(week = null) {
+        return this.#client.get(week ? `/course-dates/weekly-board?week=${encodeURIComponent(week)}` : '/course-dates/weekly-board');
+    }
     /** Public: the course outline — enabled levels in order, each with its enabled lessons' { id, title, order, duration }. Nothing playable. */
     syllabus(id) { return this.#client.get(`/courses/${id}/syllabus`); }
 
