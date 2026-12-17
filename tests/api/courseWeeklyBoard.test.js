@@ -19,3 +19,18 @@ describe('Courses.weeklyBoard', () => {
         await expect(new Courses(client).weeklyBoard()).rejects.toMatchObject({ status: 403 });
     });
 });
+
+describe('Courses.schedule', () => {
+    test('reads this year without a year', async () => {
+        const schedule = { year: 2026, courses: [] };
+        const client = { get: jest.fn().mockResolvedValue(schedule) };
+        await expect(new Courses(client).schedule()).resolves.toEqual(schedule);
+        expect(client.get).toHaveBeenCalledWith('/course-dates/schedule');
+    });
+
+    test('asks for the given year', async () => {
+        const client = { get: jest.fn().mockResolvedValue({}) };
+        await new Courses(client).schedule(2027);
+        expect(client.get).toHaveBeenCalledWith('/course-dates/schedule?year=2027');
+    });
+});

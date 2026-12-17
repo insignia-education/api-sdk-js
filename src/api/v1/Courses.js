@@ -16,6 +16,14 @@ export default class Courses {
     weeklyBoard(week = null) {
         return this.#client.get(week ? `/course-dates/weekly-board?week=${encodeURIComponent(week)}` : '/course-dates/weekly-board');
     }
+    /**
+     * Teachers, sellers and staff: the year's dates per course, for the schedule ("cronograma") sent to students:
+     * { year, courses: [{ course: {id, title, cod}, dates: [{ id, starts_at, ends_at }] }] } — dates that run at some
+     * point in `year` (this year when omitted), courses sorted by title. Synced copies are left out.
+     */
+    schedule(year = null) {
+        return this.#client.get(year ? `/course-dates/schedule?year=${encodeURIComponent(year)}` : '/course-dates/schedule');
+    }
     /** Public: the course outline — enabled levels in order, each with its enabled lessons' { id, title, order, duration }. Nothing playable. */
     syllabus(id) { return this.#client.get(`/courses/${id}/syllabus`); }
 
