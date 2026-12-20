@@ -42,4 +42,12 @@ export default class Analytics {
             language,
         });
     }
+
+    /**
+     * Whether this visitor's location requires the cookie banner (EU/EEA/UK/Switzerland, or unknown).
+     * Resolves to `{ required: boolean, country: string|null }`; treat any failure as `required: true`.
+     */
+    consentRequirement() {
+        return this.#client.get('/analytics/consent-requirement');
+    }
 }
