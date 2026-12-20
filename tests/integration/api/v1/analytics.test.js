@@ -48,4 +48,10 @@ describe('api/v1/analytics', () => {
     test('consent | value not allowed', async () => {
         await expect(api.analytics.consent({ ...base(), consent: 'maybe' })).rejects.toMatchObject({ status: 422 });
     });
+
+    test('consentRequirement | unauthenticated, returns a boolean verdict', async () => {
+        const response = await api.analytics.consentRequirement();
+        const body = response.response ?? response;
+        expect(typeof body.required).toBe('boolean');
+    });
 });
