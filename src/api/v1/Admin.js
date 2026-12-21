@@ -79,6 +79,13 @@ export default class Admin {
         });
     }
 
+    /** Kommo CRM stats — `{ available, from, to, truncated, new_leads: { total, by_day: [{ date, count }] }, funnel: [{ id, name, stages: [{ id, name, count, value }] }], salespeople: [{ user_id, name, won, won_value, lost, lost_value }] }`. `fromDate`/`toDate` are `YYYY-MM-DD` (default: the last 28 days ending today). The funnel counts the leads created in the range by the stage they are in now; `salespeople` counts the leads closed in the range (`name` is null when the Kommo token can't list users). `truncated` is true when the range holds more leads than the API reads. Cached by the API for an hour — `refresh: true` bypasses that. Resolves `{ available: false }` (not an error) when Kommo isn't configured or can't be reached. Admin-only. */
+    kommoReport({ fromDate, toDate, refresh } = {}) {
+        return this.#client.get('/admin/kommo/report', {
+            from_date: fromDate, to_date: toDate, refresh: refresh ? 1 : undefined,
+        });
+    }
+
     /** Google Analytics 4 traffic grouped by one `dimension` ('date' | 'channel' | 'source' | 'page' | 'landing_page' | 'country' | 'device') — `{ available, property, dimension, from, to, totals: { sessions, activeUsers, newUsers, engagementRate }, rows: [{ key, sessions, activeUsers, newUsers, engagementRate }] }` (`engagementRate` is 0-1). `fromDate`/`toDate` are `YYYY-MM-DD` (default: the last 28 days ending yesterday). `limit` 1-100 rows (default 25; ignored for 'date'). Only counts visitors who accepted cookies (the site loads GA after consent). Cached by the API for the rest of the day — `refresh: true` bypasses that. Resolves `{ available: false }` (not an error) when Google isn't configured or can't be reached. Admin-only. */
     analyticsReport({ dimension, fromDate, toDate, limit, refresh } = {}) {
         return this.#client.get('/admin/analytics/report', {
