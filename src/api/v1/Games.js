@@ -34,6 +34,7 @@ export default class Games {
      * answers with that same state: `{ status, phase, is_host, question, question_number, question_count,
      * opens_in_ms, closes_in_ms, player_count, answer_count, option_counts, players, leaderboard, me }`.
      * `phase` is `question`, `reveal` or null; the correct option, `option_counts` and `leaderboard` only come once revealed.
+     * `state` (not the actions) adds `share_token`, the link's token, for the logged-in host or player.
      */
     state(id)       { return this.#client.get(`/games/${id}/state`); }
     /** Host/admin: lobby -> first question. */
