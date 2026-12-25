@@ -66,11 +66,68 @@ describe('api/v1/games', () => {
 
         await loginCustomer();
         await api.games.join(gameId);
+        expect(await api.games.questions(gameId).get()).toEqual([]);   // nothing to read ahead before the game is over
+        await loginAdmin();
+        await api.games.edit(gameId, { status: 'finished' });
+        await loginCustomer();
         const visible = await api.games.questions(gameId).get();
         expect(visible.map(q => q.id)).toEqual([shown.id]);
         expect(visible[0].answer).toBeUndefined();
         expect(visible[0].options[0].is_correct).toBeUndefined();
         await expect(api.games.questions(gameId).create({ question: 'x' })).rejects.toMatchObject({ status: 403 });
+    });
+
+    test('live play | host runs it, a guest and an account answer', async () => {
+        await loginAdmin();
+        const game = await api.games.create({ title: 'Live game', type: 'kahoot' });
+        try {
+            await expect(api.games.start(game.id)).rejects.toMatchObject({ status: 409 });
+            await expect(api.games.edit(game.id, { status: 'in_progress' })).rejects.toMatchObject({ status: 409 });
+            await api.games.questions(game.id).create({
+                question: 'Capital of France?',
+                options: [{ text: 'Paris', is_correct: true }, { text: 'Rome', is_correct: false }],
+            });
+            await api.games.edit(game.id, { status: 'lobby', allow_guests: true });
+
+            await logout().catch(() => {});
+            await expect(api.games.state(game.id)).rejects.toMatchObject({ status: 401 });
+            const shared = api.games.shared(game.share_token);
+            const { guest_token: guest } = await shared.guestJoin('Ana');
+            expect((await shared.guestState(guest)).status).toBe('lobby');
+            await expect(shared.guestState('wrong')).rejects.toMatchObject({ status: 403 });
+
+            await loginCustomer();
+            await expect(api.games.state(game.id)).rejects.toMatchObject({ status: 403 });
+            await api.games.join(game.id);
+            for (const action of ['start', 'reveal', 'next', 'finish']) {
+                await expect(api.games[action](game.id)).rejects.toMatchObject({ status: 403 });
+            }
+
+            await loginAdmin();
+            const started = await api.games.start(game.id);
+            expect(started).toMatchObject({ status: 'in_progress', phase: 'question', is_host: true, player_count: 2 });
+            await expect(api.games.next(game.id)).rejects.toMatchObject({ status: 409 });
+            await new Promise((resolve) => setTimeout(resolve, started.opens_in_ms + 200));
+
+            await loginCustomer();
+            const mine = await api.games.answer(game.id, started.question.id, 1);
+            expect(mine.me.answer).toEqual({ option: 1 });
+            expect(mine.question.options[0].is_correct).toBeUndefined();
+            await expect(api.games.answer(game.id, started.question.id, 0)).rejects.toMatchObject({ status: 409 });
+            await expect(api.games.answer(game.id)).rejects.toMatchObject({ status: 422 });
+
+            await logout().catch(() => {});
+            const revealed = await shared.guestAnswer(guest, started.question.id, 0);
+            expect(revealed).toMatchObject({ phase: 'reveal', option_counts: [1, 1], me: { rank: 1, answer: { is_correct: true } } });
+
+            await loginAdmin();
+            expect((await api.games.reveal(game.id)).phase).toBe('reveal');
+            expect((await api.games.next(game.id)).status).toBe('finished');
+            await expect(api.games.finish(game.id)).rejects.toMatchObject({ status: 409 });
+        } finally {
+            await loginAdmin();
+            await api.games.delete(game.id).catch(() => {});
+        }
     });
 
     test('share link | public info, guests and logged-in join', async () => {

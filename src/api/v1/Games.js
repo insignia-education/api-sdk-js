@@ -16,7 +16,7 @@ export default class Games {
     }
     /** `data`: `{ title, type }` — type is `kahoot` or `jeopardy`. The creator becomes the host. */
     create(data)    { return this.#client.put('/games', data); }
-    /** `data`: `{ title?, status?, allow_guests? }` — `allow_guests` lets non-logged users join through the share link; status is `draft`, `lobby`, `in_progress` or `finished`. */
+    /** `data`: `{ title?, status?, allow_guests? }` — `allow_guests` lets non-logged users join through the share link; status is `draft`, `lobby`, `in_progress` or `finished`. A `kahoot` game only gets in progress through start(); moving a played game back to `lobby` clears its answers and scores. */
     edit(id, data)  { return this.#client.patch(`/games/${id}`, data); }
     delete(id)      { return this.#client.del(`/games/${id}`); }
     /** Undoes delete() — brings a soft-deleted game back. */
@@ -29,6 +29,24 @@ export default class Games {
     /** Host/admin only; hosts themselves can't be removed. */
     removePlayer(id, userId) { return this.#client.del(`/games/${id}/players/${userId}`); }
 
+    /**
+     * Live play (`kahoot` games). Screens poll `state` (about every 2s) and draw what it says; every action below
+     * answers with that same state: `{ status, phase, is_host, question, question_number, question_count,
+     * opens_in_ms, closes_in_ms, player_count, answer_count, option_counts, players, leaderboard, me }`.
+     * `phase` is `question`, `reveal` or null; the correct option, `option_counts` and `leaderboard` only come once revealed.
+     */
+    state(id)       { return this.#client.get(`/games/${id}/state`); }
+    /** Host/admin: lobby -> first question. */
+    start(id)       { return this.#client.post(`/games/${id}/start`); }
+    /** Host/admin: closes the current question before its time is up. */
+    reveal(id)      { return this.#client.post(`/games/${id}/reveal`); }
+    /** Host/admin: from the reveal to the next question, or to the end after the last one. */
+    next(id)        { return this.#client.post(`/games/${id}/next`); }
+    /** Host/admin: ends the game now. */
+    finish(id)      { return this.#client.post(`/games/${id}/finish`); }
+    /** Player: one answer per question; `option` is the index in `question.options`. */
+    answer(id, questionId, option) { return this.#client.post(`/games/${id}/answer`, { question_id: questionId, option }); }
+
     /** Host/admin only. Issues a new share token — the old link stops working; anyone already seated keeps their seat. */
     regenerateShare(id) { return this.#client.post(`/games/${id}/share/regenerate`); }
 
@@ -36,7 +54,8 @@ export default class Games {
      * Share-link endpoints, keyed by the `share_token` only the host/admin sees on get(id).
      * `get` is public (no login): `{ id, title, type, status, allow_guests }`. `join` is for a logged-in
      * user. `guestJoin(name)` seats a non-logged user (host must have enabled `allow_guests`) and returns
-     * a `guest_token`, which `guestQuestions(guestToken)` then needs to read the enabled questions.
+     * a `guest_token`, which the other guest methods need: `guestState` and `guestAnswer` play the game (same state as
+     * state()/answer()), `guestQuestions` lists the enabled questions once the game is over.
      */
     shared(token) {
         const client = this.#client;
@@ -46,12 +65,14 @@ export default class Games {
             join:           ()           => client.post(`${base}/join`),
             guestJoin:      (name)       => client.post(`${base}/guest`, { name }),
             guestQuestions: (guestToken) => client.get(`${base}/questions`, { guest_token: guestToken }),
+            guestState:     (guestToken) => client.get(`${base}/state`, { guest_token: guestToken }),
+            guestAnswer:    (guestToken, questionId, option) => client.post(`${base}/answer`, { guest_token: guestToken, question_id: questionId, option }),
         };
     }
 
     /**
      * Hosts/admins get every question (answers included); players only the enabled ones,
-     * without answers. Kahoot data: `{ question, options: [{ text, is_correct }], points?, time_limit? }`;
+     * without answers, and for a `kahoot` game only once it is finished. Kahoot data: `{ question, options: [{ text, is_correct }], points?, time_limit? }`;
      * Jeopardy data: `{ question, category, answer, points? }`. `enabled` toggles a question on/off.
      */
     questions(gameId) {

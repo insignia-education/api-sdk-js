@@ -299,7 +299,15 @@ await v1.games.regenerateShare(1);            // new share_token; old link stops
 await v1.games.shared(token).get();           // public — no login needed
 await v1.games.shared(token).join();          // logged-in user
 await v1.games.shared(token).guestJoin('Ana'); // non-logged user, needs allow_guests; returns guest_token
-await v1.games.shared(token).guestQuestions(guestToken);
+await v1.games.shared(token).guestQuestions(guestToken);       // once the game is over
+await v1.games.shared(token).guestState(guestToken);           // live play: poll every ~2s
+await v1.games.shared(token).guestAnswer(guestToken, questionId, optionIndex);
+await v1.games.state(1);                      // live play, logged-in host or player
+await v1.games.start(1);                      // host: lobby -> first question
+await v1.games.reveal(1);                     // host: close the question early
+await v1.games.next(1);                       // host: next question, or the end
+await v1.games.finish(1);                     // host: end now
+await v1.games.answer(1, questionId, optionIndex);
 await v1.games.questions(1).get();
 await v1.games.questions(1).create(data);
 await v1.games.questions(1).edit(2, { enabled: false });
