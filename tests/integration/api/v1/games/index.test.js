@@ -130,6 +130,39 @@ describe('api/v1/games', () => {
         }
     });
 
+    test('join code and removing a guest', async () => {
+        await loginAdmin();
+        const game = await api.games.create({ title: 'Code game', type: 'kahoot' });
+        try {
+            expect(game.join_code).toBeNull();
+            const { join_code: code } = await api.games.edit(game.id, { status: 'lobby', allow_guests: true });
+            expect(code).toMatch(/^\d{6}$/);
+            expect((await api.games.state(game.id)).join_code).toBe(code);
+
+            await logout().catch(() => {});
+            const found = await api.games.findByCode(code);
+            expect(found).toMatchObject({ id: game.id, status: 'lobby', share_token: game.share_token });
+            await expect(api.games.findByCode('nope')).rejects.toMatchObject({ status: 404 });
+            const guest = await api.games.shared(found.share_token).guestJoin('Ana');
+            await expect(api.games.removeSeat(game.id, guest.id)).rejects.toMatchObject({ status: 401 });
+
+            await loginCustomer();
+            await expect(api.games.removeSeat(game.id, guest.id)).rejects.toMatchObject({ status: 403 });
+
+            await loginAdmin();
+            expect((await api.games.players(game.id)).map(p => p.name)).toContain('Ana');
+            expect((await api.games.removeSeat(game.id, guest.id)).player_count).toBe(0);
+            await expect(api.games.removeSeat(game.id, guest.id)).rejects.toMatchObject({ status: 404 });
+            await expect(api.games.shared(found.share_token).guestState(guest.guest_token)).rejects.toMatchObject({ status: 403 });
+
+            await api.games.edit(game.id, { status: 'draft' });
+            await expect(api.games.findByCode(code)).rejects.toMatchObject({ status: 404 });
+        } finally {
+            await loginAdmin();
+            await api.games.delete(game.id).catch(() => {});
+        }
+    });
+
     test('share link | public info, guests and logged-in join', async () => {
         await loginAdmin();
         const game = await api.games.create({ title: 'Shared game', type: 'jeopardy' });

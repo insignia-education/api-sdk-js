@@ -26,15 +26,18 @@ export default class Games {
     players(id)     { return this.#client.get(`/games/${id}/players`); }
     /** Takes a seat as a player — only while the game's status is `lobby`. */
     join(id)        { return this.#client.post(`/games/${id}/join`); }
-    /** Host/admin only; hosts themselves can't be removed. */
+    /** Host/admin only; hosts themselves can't be removed. By user id, so accounts only: removeSeat() also takes guests. */
     removePlayer(id, userId) { return this.#client.del(`/games/${id}/players/${userId}`); }
+
+    /** Host/admin: takes any player out, guests included, by the seat's `id` in players() or state().players. Answers with the state, like the live-play actions. */
+    removeSeat(id, playerId) { return this.#client.del(`/games/${id}/seats/${playerId}`); }
 
     /**
      * Live play (`kahoot` games). Screens poll `state` (about every 2s) and draw what it says; every action below
      * answers with that same state: `{ status, phase, is_host, question, question_number, question_count,
      * opens_in_ms, closes_in_ms, player_count, answer_count, option_counts, players, leaderboard, me }`.
      * `phase` is `question`, `reveal` or null; the correct option, `option_counts` and `leaderboard` only come once revealed.
-     * `state` (not the actions) adds `share_token`, the link's token, for the logged-in host or player.
+     * `state` (not the actions) adds `share_token`, the link's token, and `join_code` for the logged-in host or player.
      */
     state(id)       { return this.#client.get(`/games/${id}/state`); }
     /** Host/admin: lobby -> first question. */
@@ -50,6 +53,12 @@ export default class Games {
 
     /** Host/admin only. Issues a new share token — the old link stops working; anyone already seated keeps their seat. */
     regenerateShare(id) { return this.#client.post(`/games/${id}/share/regenerate`); }
+
+    /**
+     * Public (no login): the game behind a typed `join_code`, as shared(token).get() plus its `share_token`.
+     * A game only has a code while its status is `lobby` or `in_progress`; the host/admin sees it on get(id) and state(id).
+     */
+    findByCode(code) { return this.#client.get(`/games/code/${encodeURIComponent(code)}`); }
 
     /**
      * Share-link endpoints, keyed by the `share_token` only the host/admin sees on get(id).
