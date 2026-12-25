@@ -286,10 +286,12 @@ await v1.organizations.edit(1, data);
 ### Games
 
 ```js
-await v1.games.get();                         // paginated: get(null, { search, page, perPage })
+await v1.games.get();                         // paginated: get(null, { search, courseDateId, page, perPage })
 await v1.games.get(1);
 await v1.games.create({ title: 'Quiz night', type: 'kahoot' });   // type: kahoot | jeopardy
-await v1.games.edit(1, { status: 'lobby' });  // draft | lobby | in_progress | finished
+await v1.games.edit(1, { status: 'lobby' });  // draft | lobby | finished; also title, allow_guests, teams (0, 2-6), course_date_id
+await v1.games.duplicate(1, { title: 'Copy' }); // same questions, no players
+await v1.games.runs(1);                       // results of every time it was played
 await v1.games.delete(1);
 await v1.games.restore(1);
 await v1.games.players(1);
@@ -305,7 +307,11 @@ await v1.games.shared(token).guestQuestions(guestToken);       // once the game 
 await v1.games.shared(token).guestState(guestToken);           // live play: poll every ~2s
 await v1.games.shared(token).guestAnswer(guestToken, questionId, optionIndex);
 await v1.games.state(1);                      // live play, logged-in host or player
-await v1.games.start(1);                      // host: lobby -> first question
+await v1.games.start(1);                      // host: lobby -> first question, or the board
+await v1.games.moveSeat(1, playerId, 2);      // host: team, before it starts
+await v1.games.pick(1, questionId);           // jeopardy, host: put a clue on
+await v1.games.buzz(1);                       // jeopardy, player: first press answers (guests: shared(token).guestBuzz(guestToken))
+await v1.games.judge(1, true);                // jeopardy, host: right or wrong
 await v1.games.reveal(1);                     // host: close the question early
 await v1.games.next(1);                       // host: next question, or the end
 await v1.games.finish(1);                     // host: end now
@@ -315,6 +321,10 @@ await v1.games.questions(1).create(data);
 await v1.games.questions(1).edit(2, { enabled: false });
 await v1.games.questions(1).delete(2);
 await v1.games.questions(1).restore(2);
+await v1.games.questions(1).reorder([3, 2]);  // every id, in the new order
+await v1.games.importableQuizzes('unit 3');   // quizzes whose questions can be copied
+await v1.games.questions(1).import(quizId);   // { imported, skipped }
+await v1.games.questions(1).generate({ topic: 'Irregular verbs', count: 5, language: 'es' }); // AI
 ```
 
 ### Quizzes

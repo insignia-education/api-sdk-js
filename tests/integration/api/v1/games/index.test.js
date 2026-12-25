@@ -163,6 +163,67 @@ describe('api/v1/games', () => {
         }
     });
 
+    test('board game | pick, buzz, judge, teams and results', async () => {
+        await loginAdmin();
+        const game = await api.games.create({ title: 'Board game', type: 'jeopardy' });
+        try {
+            const questions = api.games.questions(game.id);
+            const easy = await questions.create({ question: 'Past of go', category: 'Verbs', answer: 'Went', points: 100 });
+            const hard = await questions.create({ question: 'Past of lie', category: 'Verbs', answer: 'Lay', points: 200 });
+            expect((await questions.reorder([hard.id, easy.id])).map(q => q.id)).toEqual([hard.id, easy.id]);
+            await expect(questions.reorder([hard.id])).rejects.toMatchObject({ status: 409 });
+
+            await api.games.edit(game.id, { status: 'lobby', allow_guests: true, teams: 2 });
+            await logout().catch(() => {});
+            const shared = api.games.shared(game.share_token);
+            const ana = await shared.guestJoin('Ana');
+            const leo = await shared.guestJoin('Leo');
+
+            await loginAdmin();
+            const seat = (await api.games.state(game.id)).players.find(p => p.id === leo.id);
+            expect((await api.games.moveSeat(game.id, leo.id, seat.team)).players).toHaveLength(2);
+            expect((await api.games.start(game.id)).board[0].questions).toHaveLength(2);
+            expect((await api.games.pick(game.id, easy.id)).phase).toBe('question');
+            await new Promise(resolve => setTimeout(resolve, 3200));
+            expect((await shared.guestBuzz(ana.guest_token)).buzzed.id).toBe(ana.id);
+            const missed = await api.games.judge(game.id, false);
+            expect(missed.attempts[0]).toMatchObject({ name: 'Ana', points: -100 });
+            await new Promise(resolve => setTimeout(resolve, 2700));
+            await shared.guestBuzz(leo.guest_token);
+            const right = await api.games.judge(game.id, true);
+            expect(right).toMatchObject({ phase: 'reveal', question: { answer: 'Went' } });
+            expect(right.teams[0].score).toBe(100);
+            await expect(api.games.buzz(game.id)).rejects.toMatchObject({ status: 409 });
+
+            await api.games.finish(game.id);
+            const [run] = await api.games.runs(game.id);
+            expect(run).toMatchObject({ player_count: 2, leaderboard: [{ name: 'Leo' }, { name: 'Ana' }] });
+
+            const copy = await api.games.duplicate(game.id, { title: 'Copy' });
+            expect(copy).toMatchObject({ title: 'Copy', status: 'draft' });
+            expect(await api.games.questions(copy.id).get()).toHaveLength(2);
+            await api.games.delete(copy.id);
+        } finally {
+            await loginAdmin();
+            await api.games.delete(game.id).catch(() => {});
+        }
+    }, 30000);
+
+    test('question sources | who may use them', async () => {
+        await loginAdmin();
+        const game = await api.games.create({ title: 'Sources', type: 'kahoot' });
+        try {
+            expect(Array.isArray(await api.games.importableQuizzes('no such quiz'))).toBe(true);
+            await expect(api.games.questions(game.id).import(999999999)).rejects.toMatchObject({ status: 404 });
+            await expect(api.games.questions(game.id).generate({ topic: '', count: 5, language: 'es' })).rejects.toMatchObject({ status: 422 });
+            await loginCustomer();
+            await expect(api.games.importableQuizzes()).rejects.toMatchObject({ status: 403 });
+        } finally {
+            await loginAdmin();
+            await api.games.delete(game.id).catch(() => {});
+        }
+    });
+
     test('share link | public info, guests and logged-in join', async () => {
         await loginAdmin();
         const game = await api.games.create({ title: 'Shared game', type: 'jeopardy' });
