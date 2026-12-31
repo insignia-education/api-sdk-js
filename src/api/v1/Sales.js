@@ -11,6 +11,12 @@ export default class Sales {
     /** Counts + amount totals for the current seller's own payments, by status (pending/approved/rejected). */
     myStats() { return this.#client.get('/sales/my-stats'); }
 
+    /**
+     * Sellers and above: the daily sales email's month-to-date report — company totals, `sellers` ranking, `company_goal`
+     * (0 when the month has none) and `cart_sellers_without_goal` (`{ id, name }[]`).
+     */
+    dailyReport() { return this.#client.get('/sales/daily-report'); }
+
     /** Paginated list of the current seller's own attributed payments. */
     mySales({ page, perPage } = {}) {
         return this.#client.get('/sales/my-sales', { page, per_page: perPage });

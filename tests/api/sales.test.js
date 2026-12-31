@@ -14,4 +14,17 @@ describe('Sales', () => {
         await new Sales(client).myClients();
         expect(client.get).toHaveBeenCalledWith('/sales/my-clients', { page: undefined, per_page: undefined, q: undefined });
     });
+
+    test('dailyReport() GETs /sales/daily-report', async () => {
+        const client = { get: jest.fn().mockResolvedValue({ goal: 0 }) };
+
+        await expect(new Sales(client).dailyReport()).resolves.toEqual({ goal: 0 });
+        expect(client.get).toHaveBeenCalledWith('/sales/daily-report');
+    });
+
+    test('dailyReport() surfaces a rejected permission', async () => {
+        const client = { get: jest.fn().mockRejectedValue({ status: 403 }) };
+
+        await expect(new Sales(client).dailyReport()).rejects.toEqual({ status: 403 });
+    });
 });
