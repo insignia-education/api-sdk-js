@@ -12,8 +12,8 @@ export default class Sales {
     myStats() { return this.#client.get('/sales/my-stats'); }
 
     /**
-     * Admin-only: the daily sales email's month-to-date report — company totals, `sellers` ranking, `company_goal`
-     * (0 when the month has none) and `cart_sellers_without_goal` (`{ id, name, username }[]`).
+     * Sellers and above: the daily sales email's month-to-date report — company totals, `sellers` ranking, `company_goal`
+     * (0 when the month has none) and `cart_sellers_without_goal` (`{ id, name }[]`).
      */
     dailyReport() { return this.#client.get('/sales/daily-report'); }
 
