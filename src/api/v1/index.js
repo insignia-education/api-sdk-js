@@ -40,6 +40,7 @@ import Reviews from './Reviews.js';
 import Sales from './Sales.js';
 import Search from './Search.js';
 import ShortLinks from './ShortLinks.js';
+import SiteAlerts from './SiteAlerts.js';
 import Statistics from './Statistics.js';
 import Surveys from './Surveys.js';
 import Premiums from './Premiums.js';
@@ -108,6 +109,7 @@ export default class InsigniaApiV1 extends InsigniaApi {
         this.sales                = new Sales(this);
         this.search               = new Search(this);
         this.shortLinks           = new ShortLinks(this);
+        this.siteAlerts           = new SiteAlerts(this);
         this.statistics           = new Statistics(this);
         this.surveys              = new Surveys(this);
         this.premiums             = new Premiums(this);
