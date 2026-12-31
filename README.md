@@ -349,7 +349,19 @@ await v1.shortLinks.get();
 await v1.shortLinks.create({ url: 'https://long-url.com' });
 await v1.shortLinks.edit(1, data);
 await v1.shortLinks.delete(1);
+```
 
+### Announcement bar
+
+```js
+await v1.siteAlerts.visible('site', 'es');  // or 'dashboard'; public
+await v1.siteAlerts.answer(1, 'snooze');    // or 'close'
+await v1.siteAlerts.getAll();               // staff, like create, edit and delete
+```
+
+### Statistics and reviews
+
+```js
 // Statistics (public, no auth)
 await v1.statistics.getPublic(); // { students, active_students, completed_courses }
 
